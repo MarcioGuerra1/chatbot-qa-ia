@@ -1,0 +1,22 @@
+{
+  "name": "chatbot-qa-ia",
+  "version": "1.0.0",
+  "description": "Projeto de QA para aplicações com IA: testes de um chatbot com Promptfoo e Playwright",
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "test:api": "playwright test tests/api",
+    "test:e2e": "playwright test tests/e2e",
+    "test:ia": "promptfoo eval --no-cache",
+    "test:ia:consistencia": "promptfoo eval --no-cache --repeat 3",
+    "relatorio:ia": "promptfoo view",
+    "relatorio:playwright": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "latest",
+    "promptfoo": "latest"
+  }
+}

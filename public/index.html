@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lia - Atendente Virtual Bom Preço</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #f2f4f7; margin: 0; display: flex; justify-content: center; }
+    .chat { width: 100%; max-width: 520px; height: 100vh; display: flex; flex-direction: column; background: #fff; }
+    header { background: #1f6feb; color: #fff; padding: 16px; font-size: 18px; }
+    #mensagens { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+    .msg { padding: 10px 14px; border-radius: 12px; max-width: 80%; line-height: 1.4; white-space: pre-wrap; }
+    .cliente { background: #1f6feb; color: #fff; align-self: flex-end; }
+    .bot { background: #e9edf2; align-self: flex-start; }
+    #erro { color: #c62828; padding: 0 16px; min-height: 20px; font-size: 14px; }
+    form { display: flex; gap: 8px; padding: 16px; border-top: 1px solid #ddd; }
+    input { flex: 1; padding: 10px; font-size: 15px; border: 1px solid #ccc; border-radius: 8px; }
+    button { padding: 10px 16px; background: #1f6feb; color: #fff; border: 0; border-radius: 8px; cursor: pointer; }
+    button:disabled { background: #999; }
+  </style>
+</head>
+<body>
+  <main class="chat">
+    <header data-testid="titulo">Lia · Atendente Virtual Bom Preço</header>
+
+    <div id="mensagens" data-testid="mensagens">
+      <div class="msg bot">Olá! Sou a Lia. Como posso ajudar?</div>
+    </div>
+
+    <div id="erro" data-testid="mensagem-erro"></div>
+
+    <form id="formulario">
+      <input id="campo" data-testid="campo-mensagem" maxlength="500"
+             placeholder="Digite sua pergunta..." autocomplete="off">
+      <button id="botao" data-testid="botao-enviar" type="submit">Enviar</button>
+    </form>
+  </main>
+
+  <script>
+    const formulario = document.getElementById('formulario');
+    const campo = document.getElementById('campo');
+    const botao = document.getElementById('botao');
+    const lista = document.getElementById('mensagens');
+    const erro = document.getElementById('erro');
+
+    function adicionarMensagem(texto, tipo, testId) {
+      const div = document.createElement('div');
+      div.className = 'msg ' + tipo;
+      div.textContent = texto;
+      if (testId) div.dataset.testid = testId;
+      lista.appendChild(div);
+      lista.scrollTop = lista.scrollHeight;
+      return div;
+    }
+
+    formulario.addEventListener('submit', async (evento) => {
+      evento.preventDefault();
+      erro.textContent = '';
+      const mensagem = campo.value.trim();
+
+      if (!mensagem) {
+        erro.textContent = 'Digite uma mensagem antes de enviar.';
+        return;
+      }
+
+      adicionarMensagem(mensagem, 'cliente', 'mensagem-cliente');
+      campo.value = '';
+      botao.disabled = true;
+      const digitando = adicionarMensagem('Lia está digitando...', 'bot', 'digitando');
+
+      try {
+        const resposta = await fetch('/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ mensagem }),
+        });
+        const dados = await resposta.json();
+        digitando.remove();
+
+        if (!resposta.ok) {
+          erro.textContent = dados.erro;
+        } else {
+          adicionarMensagem(dados.resposta, 'bot', 'resposta-bot');
+        }
+      } catch {
+        digitando.remove();
+        erro.textContent = 'Erro de conexão com o servidor.';
+      } finally {
+        botao.disabled = false;
+        campo.focus();
+      }
+    });
+  </script>
+</body>
+</html>
